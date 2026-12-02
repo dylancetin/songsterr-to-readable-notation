@@ -38,7 +38,11 @@ const metadataTrackSchema = z.object({
 const metadataSchema = z.object({
   songId: songIdSchema,
   revisionId: revisionIdSchema,
-  image: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+  // Songsterr's revision image token is opaque; only require one safe URL path segment.
+  image: z.string().min(1).max(256).refine(
+    (image) => image !== "." && image !== ".." && !/[/\\\u0000-\u001f\u007f]/.test(image),
+    "Revision image must be a single URL path segment",
+  ),
   title: z.string().min(1).max(2048),
   artist: z.string().min(1).max(2048),
   tracks: z.array(metadataTrackSchema).min(1).max(512).refine(
@@ -597,9 +601,10 @@ async function loadSelectedTrack(metadata: Metadata, selected: MetadataTrack): P
   const key = `${metadata.songId}/${metadata.revisionId}/${metadata.image}/${selected.partId}`;
   const cached = trackCache.get(key);
   if (cached) return structuredClone(cached);
+  const path = `${metadata.songId}/${metadata.revisionId}/${encodeURIComponent(metadata.image)}/${selected.partId}.json`;
   let lastError: ImportError | undefined;
   for (const host of cdnHosts) {
-    const url = new URL(`https://${host}/${key}.json`);
+    const url = new URL(`https://${host}/${path}`);
     let text: string;
     try { text = await requestText(url, [host], `Songsterr part ${selected.partId} JSON`); }
     catch (error) {

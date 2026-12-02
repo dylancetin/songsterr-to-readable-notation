@@ -496,14 +496,28 @@ describe("Songsterr import boundaries", () => {
     } finally { fetchSpy.mockRestore(); }
   });
 
+  test("accepts revision image tokens outside the alphanumeric set and encodes them in the part URL", async () => {
+    const songId = 910030;
+    const fetchSpy = interceptFetch()
+      .mockResolvedValueOnce(songPage({ ...pageMetadata(songId), image: "v4.1~abc def?" }))
+      .mockResolvedValueOnce(partJson(5));
+    try {
+      const result = await importSong({ url: `https://www.songsterr.com/a/wsa/test-s${songId}` });
+      expect(result.track.id).toBe(5);
+      const partUrl = String(fetchSpy.mock.calls[1]?.[0] instanceof Request ? fetchSpy.mock.calls[1][0].url : fetchSpy.mock.calls[1]?.[0]);
+      expect(partUrl).toEndWith(`/${songId}/8869686/v4.1~abc%20def%3F/5.json`);
+    } finally { fetchSpy.mockRestore(); }
+  });
+
   test("rejects traversal in revision image and incorrect metadata song IDs", async () => {
     for (const [index, metadata] of [
       { ...pageMetadata(910016), image: "../outside" }, { ...pageMetadata(910017), revisionId: -1 },
-      { ...pageMetadata(910018), songId: 1 },
+      { ...pageMetadata(910018), songId: 1 }, { ...pageMetadata(910019), image: ".." },
+      { ...pageMetadata(910020), image: "a\\b" },
     ].entries()) {
       const fetchSpy = interceptFetch().mockResolvedValueOnce(songPage(metadata));
       try {
-        await expect(importSong({ url: `https://songsterr.com/test-s${910016 + index}` })).rejects.toBeInstanceOf(ImportError);
+        await expect(importSong({ url: `https://songsterr.com/test-s${metadata.songId === 1 ? 910018 : metadata.songId}` })).rejects.toBeInstanceOf(ImportError);
         expect(fetchSpy).toHaveBeenCalledTimes(1);
       } finally { fetchSpy.mockRestore(); }
     }
