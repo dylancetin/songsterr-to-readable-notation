@@ -1,0 +1,270 @@
+/*
+ * Playback: transport pieces (Play, Back to start, bar readout/field, seek with
+ * section ticks, speed, loop, volume, switch). Layout of the pieces per tier is
+ * in ReaderToolbar.css; this file only styles the pieces themselves.
+ */
+
+/* ---- Play ---- */
+.transport-play {
+  min-width: 96px;
+  padding-inline: var(--space-4) var(--space-4);
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+.transport-play > svg { margin: 0; }
+.transport-play[data-state="active"] { background: var(--now-wash); }
+.transport-back > svg, .transport-play > svg { flex: none; }
+/*
+ * RV9: parked "Back to start" is an outline, not a grey slab; on the compact bar it
+ * steps aside so the readout keeps its room (Back to bar 1 is in the Go-to sheet).
+ */
+.icon-button.is-outlined.transport-back:disabled {
+  opacity: 1;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-3);
+}
+.transport-bar .transport-back[data-parked] { display: none; }
+
+/* ---- Readout / bar field ---- */
+.readout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.readout-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.readout-main label { font-weight: var(--weight-strong); cursor: text; }
+.readout-total { color: var(--ink-3); font-weight: var(--weight-ui); }
+.readout-detail {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui);
+  line-height: var(--lh-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-field-input {
+  width: calc(var(--digits, 3) * 1ch + 14px);
+  min-width: 3.4ch;
+  height: 28px;
+  margin-block: -3px;
+  padding: 0 6px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-inner);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  field-sizing: content;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bar-field-input:hover { border-color: var(--ink); }
+}
+.bar-field-input:focus-visible, .bar-field-input:focus { border-color: var(--ink); box-shadow: var(--focus-ring); }
+
+/* Desktop/tablet row readout (RV16): the input sits inside the line, with air above the detail. */
+.transport-row .readout.bar-field { min-width: 148px; }
+.transport-row .bar-field-input { height: 26px; margin-block: 0; }
+.transport-row .readout-detail { font-size: var(--text-sm); line-height: 1.3; color: var(--ink-2); }
+.readout-detail-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: 2px;
+}
+.readout-detail-row .readout-detail { min-width: 0; }
+
+/* "Skip" a long rest (RF18): a text action on the detail line; a chip beside the compact readout. */
+.readout-skip {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pitch, var(--ink));
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.transport-row .readout-skip { font-size: var(--text-sm); }
+.readout-skip:focus-visible { border-radius: var(--radius-inner); box-shadow: var(--focus-ring); outline: none; }
+.readout-slot { display: contents; }
+.readout-skip.is-chip {
+  align-self: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+@media (pointer: coarse) { .readout-skip.is-chip { min-height: 44px; } }
+/* On the compact bar the chip takes Back's slot (Back to bar 1 is in the Go-to sheet), so the readout keeps its room. */
+.transport-bar:has(.readout-skip.is-chip) .transport-back { display: none; }
+@media (max-width: 380px) { .readout-skip.is-chip { padding: 0 var(--space-2); } }
+
+.readout-button {
+  flex: 1 1 auto;
+  align-items: flex-start;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+.readout-button .readout-main { max-width: 100%; }
+.readout-button .readout-detail { max-width: 100%; }
+.readout-loop { align-self: center; margin-left: var(--space-1); color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .readout-button:hover { background: var(--hover); } }
+.readout-button:active { background: var(--hover); transform: scale(.98); }
+.readout-button[aria-expanded="true"] { background: var(--hover); }
+
+/* ---- Seek ---- */
+.seek { position: relative; min-width: 0; }
+.seek-ticks { position: absolute; inset: 0 calc(var(--thumb-half, 8px)); pointer-events: none; }
+.seek-tick {
+  position: absolute;
+  top: calc(50% - 9px);
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink-3);
+}
+.seek-loop {
+  position: absolute;
+  top: calc(50% + 5px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--now-edge);
+}
+.seek-range { position: relative; }
+.seek-bubble {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  z-index: 2;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (pointer: coarse) { .seek-ticks { --thumb-half: 11px; } .seek-tick { top: calc(50% - 10px); } }
+
+/* ---- Progress line (compact bar top edge) ---- */
+.progress-line {
+  position: absolute;
+  inset: -1px 0 auto 0;
+  height: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.progress-line > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left center;
+  transition: transform 200ms linear;
+}
+
+/* ---- Speed ---- */
+.speed-stepper .stepper-value { min-width: 5ch; }
+.visual-sync-stepper .stepper-value { min-width: 7ch; }
+.stepper.is-compact > button { width: calc(var(--control-h) - 6px); min-width: calc(var(--control-h) - 6px); }
+.stepper-value.is-changed { color: var(--ink); text-decoration: underline 2px var(--now-edge); text-underline-offset: 4px; }
+
+/* ---- Loop ---- */
+.transport-loop { gap: var(--space-2); font-variant-numeric: tabular-nums; }
+.transport-loop.is-icon { width: var(--control-h); min-width: var(--control-h); padding: 0; }
+
+/* Loop editor: "Start at bar N" / "End at bar N" (RF2) on their own line under the steppers. */
+.loop-edges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+  margin-top: var(--space-2);
+}
+.loop-edges > .button { flex: 1 1 0; min-width: max-content; font-variant-numeric: tabular-nums; }
+
+/* ---- Volume ---- */
+.volume { display: flex; align-items: center; gap: var(--space-1); }
+.volume-mute[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--danger); }
+.volume-range { width: 88px; }
+
+/* ---- Switch row ---- */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.switch-row:focus-visible { box-shadow: none; outline: none; }
+.switch-row:focus-visible .switch-track { box-shadow: var(--focus-ring); }
+.switch-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.switch-label { font-size: var(--text-md); font-weight: var(--weight-ui); }
+.switch-description { color: var(--ink-3); font-size: var(--text-xs); line-height: var(--lh-xs); }
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--paper);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  transition: transform 200ms cubic-bezier(.32, .72, 0, 1), background-color 160ms ease;
+}
+.switch-row[aria-checked="true"] .switch-track { border-color: var(--ink); background: var(--ink); }
+.switch-row[aria-checked="true"] .switch-thumb { background: var(--paper); transform: translateX(18px); }
+.switch-row:active .switch-thumb { width: 21px; }
+.switch-row[aria-checked="true"]:active .switch-thumb { transform: translateX(15px); }
+.switch-row:disabled { cursor: default; opacity: .5; }
+
+@media print {
+  .transport, .seek, .progress-line { display: none !important; }
+}

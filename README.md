@@ -1,36 +1,44 @@
 # Note / line
 
-Turn a Songsterr track into readable letter notes, with octave labels, rhythm, and lyrics aligned to the melody. Listen to the selected part while the current bar is highlighted.
+Turn a Songsterr song into readable letter notes: every pitch is a letter with its octave, the line underneath shows the rhythm, and lyrics sit under their notes. Pick any voice or instrument and practise along with playback that follows the score.
 
-![God Only Knows open in Note / line, with the French horn track selected and playback highlighting the first bar](docs/screenshots/score-reader.png)
+![God Only Knows open on the French horn part, with the parts list on the left, the transport above the score and the playing bar highlighted](docs/screenshots/score-reader.png)
 
 ## Read a song
 
-1. Paste a Songsterr song link and click **Import song**, or click **Try God Only Knows**.
-2. Choose an instrument or voice in **Arrangement**. Filter by **Vocals** or search for a track. On mobile, open **Tracks** first.
-3. Click **First note** to skip opening rests, then **Play** to hear the selected part. Use **Bar** to jump elsewhere.
+1. Paste a Songsterr song link on the start screen (or use **Paste** on a phone). A recognisable link opens straight away. No link handy? Try one of the examples, or pick up a recent song where you left off.
+2. Choose a part in **Parts**. Filter by family (Voices, Guitars, Keys…) or search by name. On a phone, **Parts** sits in the bottom bar.
+3. Press **Play**. Playback starts at the first bar with notes, the playing bar is highlighted in yellow and the page follows it. Scroll away and **Back to bar N** brings you back.
 
-Each letter is a pitch; the number is its octave (`C4` is middle C). Stems and beams show rhythm, stacked notes form chords, and rest symbols mark silence. Open **How to read this notation** for the reading key.
+Each letter is a note; the small number is its octave (`C4` is middle C). Higher notes sit higher, and dotted lines mark where an octave starts. Stems, beams and the blue line show how long each note lasts; stacked letters are chords. **Reading key** explains every symbol the open part uses, drawn exactly as on the page.
 
-Use **Transpose**, **Accidentals**, and **Zoom** to adjust the score. Toggle **Lyrics** when the source includes them, or **Print** to save a clean PDF. Playback uses piano sounds for pitched parts and percussion sounds for drums.
+## Practise
 
-## Lyrics and mobile views
+- Click a bar to start there; double-click (or press Enter) to play from it. **Go to** jumps to any bar.
+- **Loop** repeats the current section. Shift-click bars to choose the range, or set the start and end in **Settings**.
+- Slow down with **Speed**. **Settings** adds count-in, click track, volume, follow playback, transpose, ♯/♭ names, note size and lyrics; wide screens keep the common ones above the score.
+- Long rests count down the bars to go, and **Skip** jumps to the next entry.
+- **Copy link** (or **Share** on a phone) shares the song, part, bar, speed and loop. **Print** saves a clean PDF.
+
+With a keyboard: <kbd>Space</kbd> plays and pauses, <kbd>←</kbd> <kbd>→</kbd> move by bar, <kbd>L</kbd> loops, <kbd>F</kbd> follows, <kbd>G</kbd> goes to a bar, <kbd>P</kbd> picks a part and <kbd>?</kbd> opens the reading key.
+
+## Lyrics and phones
 
 <details>
-<summary>Vocal score with aligned lyrics</summary>
+<summary>Vocal part with aligned lyrics</summary>
 
-*In My Life* by The Beatles, with John Lennon's double-tracked lead vocals selected. Syllables sit beneath their notes; hyphens split words and underlines continue a syllable.
+*In My Life* by The Beatles, John Lennon's double-tracked lead vocal. Syllables sit under their notes; hyphens split words and lines hold a syllable.
 
-![In My Life vocal score with letter notes and lyrics aligned beneath the melody](docs/screenshots/lyrics-reader.png)
+![In My Life lead vocal with letter notes and lyrics under the melody](docs/screenshots/lyrics-reader.png)
 
 </details>
 
 <details>
 <summary>Reading on a phone</summary>
 
-The same vocal track after jumping to its first note in bar 4.
+On a phone the header folds into one row and the transport moves to a bottom bar with Play, Back, the bar readout, **Parts** and **Settings**. Share, the reading key, print and opening another song are under **Settings** › **More**.
 
-<img src="docs/screenshots/mobile-reader.png" alt="Mobile score reader showing playback controls and the opening vocal notes and lyrics of In My Life" width="430">
+<img src="docs/screenshots/mobile-reader.png" alt="In My Life lead vocal on a phone, with the opening notes and lyrics and the bottom playback bar" width="390">
 
 </details>
 
@@ -55,9 +63,8 @@ This builds and serves the app on port `4813`. Override it with `PORT=4814 bun r
 
 ## Open directly from Songsterr
 
-1. Copy [`scripts/songsterr-note-line.user.js`](scripts/songsterr-note-line.user.js) into a new Tampermonkey script.
-2. Set `SERVER_URL` near the top to your running app's address, such as `http://localhost:4813/`, and save.
-3. On Songsterr, click **Read letter notes** below the song title to import the current track.
+1. With Tampermonkey (or another userscript manager) installed, open the start screen and click **Add a “Read letter notes” button to Songsterr**. The script it installs already points at your server and updates itself from it.
+2. On Songsterr, click **Read letter notes** below the song title to open the current part.
 
 ## Development
 

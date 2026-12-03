@@ -1,0 +1,39 @@
+/*
+ * Stylesheet entry point, linked once from index.html.
+ *
+ * Every stylesheet is listed here instead of being imported from its component:
+ * Bun's dev server emits JS-imported CSS in reverse import order, which would
+ * let base primitives override component rules. One @import list keeps the
+ * cascade order identical in Bun dev, `bun build`, and Vite.
+ *
+ * Order matters:
+ *   1. tokens.css — custom properties only
+ *   2. base.css   — resets and shared primitives (.button, .icon-button, ...)
+ *   3. component stylesheets — may override base primitives at equal specificity.
+ *      Component files do not override each other; keep it that way (scope
+ *      selectors to the component's own class names) so their order is free.
+ *   4. App.css    — app shell / workspace layout
+ */
+@import "./tokens.css";
+@import "./base.css";
+@import "../components/Overlay.css";
+
+@import "../components/BrandMark.css";
+@import "../components/AppHeader.css";
+@import "../components/ImportFeedback.css";
+@import "../components/TrackPicker.css";
+@import "../components/Playback.css";
+@import "../components/ReaderToolbar.css";
+@import "../components/SettingsSheet.css";
+@import "../components/NotationHelp.css";
+@import "../components/notation/notation.css";
+@import "../components/RhythmMark.css";
+@import "../components/Score.css";
+@import "../components/ScorePaper.css";
+@import "../components/EmptyState.css";
+@import "../components/NotationSample.css";
+@import "../components/Toast.css";
+@import "../components/SongLinkForm.css";
+
+@import "../components/FollowPill.css";
+@import "../App.css";

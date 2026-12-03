@@ -1,0 +1,84 @@
+/*
+ * SettingsSheet: settings / position panel content shown inside an Overlay
+ * (bottom sheet on compact, popover on medium/expanded).
+ */
+.settings-panel { display: flex; flex-direction: column; gap: var(--space-4); }
+.setting-section { display: flex; flex-direction: column; }
+.setting-section-title {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+/* Copy on the left, the control always on the right, whatever the hint length (RV17). */
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.setting-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.setting-label { font-size: var(--text-md); font-weight: var(--weight-ui); }
+.setting-hint { color: var(--ink-3); font-size: var(--text-xs); line-height: var(--lh-xs); }
+.setting-control { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-left: auto; }
+.setting-control .volume-range { width: 128px; }
+.setting-control .segmented > button { min-width: 44px; }
+
+
+/* The loop range is two steppers wide: it sits under its label. */
+.loop-editor { grid-template-columns: minmax(0, 1fr); }
+.loop-editor .setting-control { justify-content: flex-start; margin-left: 0; }
+.loop-range { flex-wrap: wrap; }
+.loop-range .stepper-value { min-width: 3.5ch; }
+.loop-to { color: var(--ink-3); font-size: var(--text-sm); }
+
+.settings-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-2); padding-top: var(--space-2); }
+.settings-action { justify-content: flex-start; min-width: 0; }
+.settings-action > span { overflow: hidden; text-overflow: ellipsis; }
+.settings-footnote { margin: var(--space-3) 0 0; color: var(--ink-3); font-size: var(--text-xs); }
+
+/* Position (Go to) panel — compact */
+.position-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.position-top .bar-field .readout-main { font-size: var(--text-xl); }
+.position-top .bar-field-input { height: 40px; margin-block: 0; font-size: var(--text-xl); }
+.position-steps { display: flex; gap: var(--space-2); }
+.position-steps .icon-button { width: 48px; min-width: 48px; height: 48px; }
+.position-panel .seek { padding-top: var(--space-4); }
+.position-actions { grid-template-columns: 1fr; }
+
+/* Inline switch (Lyrics in the expanded settings row): the same switch, row-sized (RV6). */
+.inline-switch { display: inline-flex; }
+.inline-switch .switch-row {
+  width: auto;
+  min-height: var(--control-h);
+  padding: 0 var(--space-1);
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+}
+.inline-switch .switch-label { color: var(--ink-2); font-size: var(--text-sm); }
+.inline-switch .switch-row:focus-visible { box-shadow: none; }
+
+/* Coarse pointers: full-size targets in the sheet (RV7). */
+@media (pointer: coarse) {
+  .setting-control .segmented { min-height: 48px; }
+  .position-top .bar-field-input { height: 48px; min-width: 64px; }
+  .loop-range .stepper.is-compact > button { width: var(--control-h); min-width: var(--control-h); }
+}
+
+/* Landscape phones: Practice and View side by side so a sheet shows real content (RV11). */
+@media (max-height: 520px) and (min-width: 600px) {
+  .overlay-sheet .settings-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-6); }
+  .overlay-sheet .settings-panel > .setting-section:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .overlay-sheet .position-panel { display: flex; }
+}
+
+/* Popover: denser rows on fine pointers */
+.overlay-popover .setting-row, .overlay-popover .switch-row { min-height: 48px; }
+.overlay-popover .settings-panel { gap: var(--space-3); }
+.overlay-popover .settings-actions { grid-template-columns: 1fr 1fr; }

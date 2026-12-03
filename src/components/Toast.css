@@ -1,0 +1,80 @@
+/* Toast: fixed notices for import errors / part loading while reading (V13, M18). */
+.toast-region {
+  position: fixed;
+  right: var(--space-6);
+  bottom: calc(var(--chrome-bottom) + var(--space-6));
+  z-index: 40;
+  display: grid;
+  gap: var(--space-2);
+  width: min(420px, calc(100vw - 2 * var(--space-6)));
+  pointer-events: none;
+}
+.toast-region:empty { display: none; }
+
+/*
+ * One bottom stack (RF4/RV19): while "Back to bar N" is showing, toasts rise
+ * above it instead of covering it. The pill keeps its spot (it's what the
+ * player reaches for); a new toast never lands on it. Mirrors the pill's own
+ * offset in FollowPill.css: bottom = chrome + 16px + safe area, 40px tall
+ * (44px on coarse pointers).
+ */
+:root { --follow-pill-stack: calc(var(--space-4) + env(safe-area-inset-bottom, 0px) + 40px + var(--space-3)); }
+@media (pointer: coarse) {
+  :root { --follow-pill-stack: calc(var(--space-4) + env(safe-area-inset-bottom, 0px) + 44px + var(--space-3)); }
+}
+:root:has(.follow-pill) .toast-region { bottom: calc(var(--chrome-bottom) + var(--follow-pill-stack)); }
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-left: 3px solid var(--ink-3);
+  border-radius: var(--radius-sheet);
+  background: var(--paper);
+  box-shadow: var(--shadow-overlay);
+  color: var(--ink);
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+  pointer-events: auto;
+  animation: toast-in 180ms cubic-bezier(.2, .8, .2, 1);
+}
+.toast-error { border-left-color: var(--danger); }
+.toast-progress { border-left-color: var(--ink); }
+.toast-icon { display: inline-flex; align-items: center; height: calc(var(--text-md) * var(--lh-md)); margin-top: var(--space-2); color: var(--ink-2); }
+.toast-icon:empty { display: none; }
+.toast-error .toast-icon { color: var(--danger); }
+.toast-body { flex: 1 1 auto; min-width: 0; padding-block: var(--space-2); }
+.toast-message { margin: 0; font-weight: var(--weight-ui); }
+.toast-detail { margin-top: var(--space-1); color: var(--ink-3); font-size: var(--text-xs); line-height: var(--lh-xs); }
+.toast-detail summary { width: max-content; cursor: pointer; border-radius: 2px; }
+.toast-detail code { display: block; margin-top: var(--space-1); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.toast-actions { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h); }
+.toast-actions .text-button { white-space: nowrap; }
+.toast-dismiss { flex: none; }
+/* Touch: the text actions are full 44px targets (RV7). */
+@media (pointer: coarse) {
+  .toast-actions .text-button { min-height: 44px; padding-inline: var(--space-2); }
+  .toast-detail summary { min-height: 44px; padding-inline: var(--space-2); line-height: 44px; }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 699px), (max-height: 520px) {
+  .toast-region {
+    right: var(--space-3);
+    left: var(--space-3);
+    bottom: max(calc(var(--chrome-bottom) + var(--space-3)), calc(env(safe-area-inset-bottom) + var(--space-3)));
+    width: auto;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  :root:has(.follow-pill) .toast-region { bottom: calc(var(--chrome-bottom) + var(--follow-pill-stack)); }
+}
+
+@media print {
+  .toast-region { display: none !important; }
+}

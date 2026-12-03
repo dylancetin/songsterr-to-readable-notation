@@ -1,0 +1,47 @@
+/*
+ * Notation glyph colours (components/notation/*). Shared by the score, the
+ * reading key, the empty-state sample and the tempo mark. All colours come
+ * from the score tokens so print and forced-colors remaps apply everywhere.
+ */
+.notation-glyph, .score-sheet {
+  --score-extender: var(--pitch-soft);
+  --score-current: var(--now);
+}
+.notation-glyph { display: inline-block; vertical-align: middle; overflow: visible; font-family: var(--control-font); }
+
+.nt-pitch { fill: var(--score-note); }
+.nt-ink { fill: var(--score-rhythm); }
+.nt-muted { fill: var(--score-muted); }
+.nt-stroke { stroke: var(--score-rhythm); }
+.nt-stroke-muted { stroke: var(--score-muted); }
+.nt-stroke-pitch { stroke: var(--score-note); }
+.nt-extender { stroke: var(--score-extender); fill: none; }
+.nt-guide { stroke: var(--score-guide); fill: none; }
+.nt-barline { stroke: var(--score-barline); fill: none; }
+.nl-outline { fill: none; stroke: var(--score-note); stroke-width: 0.9px; }
+.nl-paren { font-weight: 400; }
+.nt-caption-italic { font-family: var(--title-font); font-style: italic; }
+.nt-label text { font-family: var(--control-font); }
+
+/* Standalone glyph icons in running text (tempo mark, reading key). */
+.note-value-icon { width: auto; height: 1.6em; vertical-align: -0.35em; color: inherit; }
+.note-label-icon { height: 1.25em; width: auto; vertical-align: -0.28em; }
+.accidental-icon { vertical-align: -0.12em; }
+
+/* "Now" marks (playing bar, playhead, current note). */
+.nt-now-wash { fill: var(--now-wash); }
+.nt-now-edge { fill: var(--now-edge); }
+.nt-playhead { stroke: var(--now-edge); }
+.nt-current { fill: var(--score-current); }
+.nt-lyric { font-family: var(--title-font); }
+
+@media print {
+  /* Duration lines lighter and thinner than the letters' strokes on paper (RS15). */
+  .notation-glyph, .score-sheet { --score-extender: #777; }
+  .nt-extender { stroke-width: 2px; }
+}
+
+@media (forced-colors: active) {
+  .notation-glyph, .score-sheet { --score-extender: CanvasText; --score-current: Highlight; }
+  .notation-glyph, .score-sheet svg { forced-color-adjust: none; }
+}

@@ -1,0 +1,434 @@
+/*
+ * Global base styles: document defaults, platform baseline, element resets and
+ * the SHARED CONTROL PRIMITIVES every component uses. Loaded after tokens.css
+ * and before every component stylesheet, so component rules of equal
+ * specificity override these primitives.
+ *
+ * Primitives (one control language for the whole app):
+ *   .control         the shared box: --control-h tall, 1px --control-border, 8px radius, paper fill
+ *   .button          outlined labelled button (= .control + padding)
+ *     .button-primary  ink fill (the one primary action on a surface)
+ *     .button-now      highlighter fill (Play only — yellow means "now")
+ *     .button-quiet    borderless, transparent until hover/press
+ *   .icon-button     square, borderless; add .is-outlined for the .control box
+ *   .text-button     inline link-style action in --pitch
+ *   .segmented       container of <button aria-pressed> segments
+ *   .stepper         [−] value [+] group; ring is drawn on the container
+ *   .field           bordered text/number input wrapper (input inside, ring on container)
+ *   .range           styled <input type="range">; set --fill: <0–100%> inline.
+ *                    Thumbs are paper; only the playhead (.seek-range) is yellow (RV6).
+ *   .chip            small pill (status / non-default setting)
+ *   .kbd             keyboard key hint
+ *   .sr-only, .spin
+ *
+ * States, everywhere:
+ *   hover    only on (hover: hover) and (pointer: fine) — never sticky on touch
+ *   press    :active darkens + scales to .97 (immediate, no React round-trip)
+ *   pressed  [aria-pressed="true"] / [aria-checked="true"] / .is-active → ink fill, paper text
+ *   focus    :focus-visible → --focus-ring (box-shadow) + transparent outline for forced colours
+ *   disabled outlined: --ink-3 text, --line border; filled keep their fill at .55
+ *   coarse pointers get 44px targets via --control-h.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Document & platform baseline (M15)                                  */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+  font-family: var(--control-font);
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+  color: var(--ink);
+  background: var(--desk);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  /* Scroll targets (scrollIntoView, #anchors, focus) clear the pinned chrome. */
+  scroll-padding-top: calc(var(--chrome-top) + var(--space-3));
+  scroll-padding-bottom: calc(var(--chrome-bottom) + var(--space-3));
+}
+
+/* Text tokens step up one notch on large displays (M16/M21). */
+@media (min-width: 1700px) {
+  :root { --text-xs: 13px; --text-sm: 14px; --text-md: 15px; --text-lg: 17px; --text-xl: 22px; }
+}
+/* Coarse pointers: 44px targets everywhere (M8) — keyed on pointer, not width. */
+@media (pointer: coarse) {
+  :root { --control-h: 44px; }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+button, a, summary, label, input[type="range"] { touch-action: manipulation; }
+button, summary, [role="tab"], .no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+a { color: inherit; }
+input { min-width: 0; }
+input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
+input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { appearance: none; }
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { margin: 0; appearance: none; }
+svg { flex-shrink: 0; }
+[hidden] { display: none !important; }
+::selection { color: var(--ink); background: var(--selection); }
+dialog { color: inherit; }
+/* Text inputs on touch devices: 16px so iOS never zooms on focus (M9). */
+@media (pointer: coarse) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: max(16px, 1em); }
+}
+
+/* Focus: one ring, everywhere. The transparent outline shows in forced-colours mode. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--focus-ring); }
+
+/* Page scroll lock while a modal sheet is open (set by the overlay primitive). */
+html.is-scroll-locked { overflow: hidden; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* The control box (V5)                                                */
+/* ------------------------------------------------------------------ */
+.control,
+.button,
+.icon-button.is-outlined,
+.segmented,
+.stepper,
+.field {
+  min-height: var(--control-h);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: var(--weight-ui);
+  line-height: var(--lh-md);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+.button,
+.icon-button,
+.text-button,
+.segmented > button,
+.stepper > button {
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 100ms ease, box-shadow 120ms ease;
+}
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.button > svg { margin-inline: -2px; }
+
+.button-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.button-now { border-color: var(--now-edge); background: var(--now); color: var(--ink); font-weight: var(--weight-strong); }
+.button-quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
+
+.icon-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--control-h);
+  min-width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-2);
+}
+.icon-button.is-outlined { color: var(--ink); }
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--pitch);
+  font-size: inherit;
+  font-weight: var(--weight-ui);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+/* Hover — fine pointers only (M14). */
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled),
+  .icon-button:hover:not(:disabled),
+  .segmented > button:hover:not(:disabled):not([aria-pressed="true"]):not([aria-checked="true"]),
+  .stepper > button:hover:not(:disabled) { background: var(--hover); }
+  .button.button-quiet:hover:not(:disabled), .icon-button:hover:not(:disabled) { color: var(--ink); }
+  .button-primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
+  .button-now:hover:not(:disabled) { background: var(--now-hover); }
+  .text-button:hover { text-decoration-color: currentColor; }
+}
+
+/* Press — immediate feedback on every device. */
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.segmented > button:active:not(:disabled),
+.stepper > button:active:not(:disabled) { transform: scale(.97); }
+.button:active:not(:disabled):not(.button-primary):not(.button-now),
+.icon-button:active:not(:disabled),
+.stepper > button:active:not(:disabled) { background: var(--hover); }
+.button-primary:active:not(:disabled) { background: var(--ink-2); }
+.button-now:active:not(:disabled) { background: var(--now-hover); }
+
+/* Pressed / on state — one style everywhere (S13): ink fill, paper text. */
+.button[aria-pressed="true"],
+.icon-button[aria-pressed="true"],
+.button.is-active,
+.icon-button.is-active,
+.segmented > button[aria-pressed="true"],
+.segmented > button[aria-checked="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (hover: hover) and (pointer: fine) {
+  .button[aria-pressed="true"]:hover:not(:disabled),
+  .icon-button[aria-pressed="true"]:hover:not(:disabled),
+  .button.is-active:hover:not(:disabled),
+  .icon-button.is-active:hover:not(:disabled) { border-color: var(--ink-2); background: var(--ink-2); color: var(--paper); }
+}
+
+/* Disabled (V14). */
+button:disabled { cursor: default; }
+.button:disabled, .icon-button.is-outlined:disabled { border-color: var(--line); color: var(--ink-3); }
+.button-primary:disabled, .button-now:disabled { opacity: .55; }
+.button-quiet:disabled, .icon-button:disabled, .segmented > button:disabled, .stepper > button:disabled { color: var(--ink-3); opacity: .5; }
+.text-button:disabled { color: var(--ink-3); }
+/* Outlined icon buttons disable to an outline on the desk, not a grey slab (RV9). */
+.icon-button.is-outlined:disabled { opacity: 1; background: transparent; }
+
+/* ------------------------------------------------------------------ */
+/* Segmented control                                                    */
+/* ------------------------------------------------------------------ */
+.segmented {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px;
+}
+.segmented > button {
+  display: inline-flex;
+  flex: 1 1 0;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: calc(var(--control-h) - 6px);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: var(--weight-ui);
+  white-space: nowrap;
+}
+.segmented > button:focus-visible { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--pitch); }
+
+/* ------------------------------------------------------------------ */
+/* Stepper  [−] value [+]                                               */
+/* ------------------------------------------------------------------ */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+.stepper > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--control-h);
+  min-width: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.stepper > output,
+.stepper > .stepper-value {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 4ch;
+  padding: 0 var(--space-1);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The ring belongs to the container; the focused inner button just tints (V14). */
+.stepper > button:focus-visible { box-shadow: none; background: var(--hover); }
+.stepper:has(:focus-visible) { box-shadow: var(--focus-ring); }
+
+/* ------------------------------------------------------------------ */
+/* Field (bordered input wrapper)                                       */
+/* ------------------------------------------------------------------ */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  color: var(--ink-3);
+  cursor: text;
+}
+.field > input {
+  flex: 1 1 auto;
+  width: 100%;
+  height: calc(var(--control-h) - 2px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: var(--weight-ui);
+}
+.field > input:focus-visible { box-shadow: none; }
+.field:focus-within { border-color: var(--ink); box-shadow: var(--focus-ring); }
+.field[aria-invalid="true"], .field.has-error { border-color: var(--danger); }
+.field > .icon-button { width: calc(var(--control-h) - 8px); min-width: calc(var(--control-h) - 8px); height: calc(var(--control-h) - 8px); border-radius: var(--radius-inner); }
+
+/* ------------------------------------------------------------------ */
+/* Range slider (V20). Set style={{"--fill": "40%"}} for the filled part. */
+/* ------------------------------------------------------------------ */
+.range {
+  --fill: 0%;
+  --track-h: 4px;
+  --thumb: 16px;
+  --thumb-fill: var(--paper);
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.range.seek-range { --thumb-fill: var(--now); }
+@media (pointer: coarse) { .range { height: 44px; --thumb: 22px; } }
+.range::-webkit-slider-runnable-track {
+  height: var(--track-h);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
+}
+.range::-moz-range-track {
+  height: var(--track-h);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
+}
+.range::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track-h) - var(--thumb)) / 2);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--thumb-fill);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: transform 100ms ease;
+}
+.range::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--thumb-fill);
+}
+.range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.range:focus-visible { box-shadow: none; }
+.range:focus-visible::-webkit-slider-thumb { box-shadow: var(--focus-ring); }
+.range:focus-visible::-moz-range-thumb { box-shadow: var(--focus-ring); }
+.range:disabled { cursor: default; opacity: .5; }
+/* Forced colours drop the gradient track: draw it as a system-colour outline (RS13). */
+@media (forced-colors: active) {
+  .range::-webkit-slider-runnable-track { border: 1px solid CanvasText; background: Canvas; }
+  .range::-moz-range-track { border: 1px solid CanvasText; background: Canvas; }
+  .range::-moz-range-progress { background: Highlight; }
+  .range::-webkit-slider-thumb { forced-color-adjust: none; border-color: CanvasText; background: ButtonFace; }
+  .range::-moz-range-thumb { forced-color-adjust: none; border-color: CanvasText; background: ButtonFace; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Chip & key hint                                                      */
+/* ------------------------------------------------------------------ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui);
+  line-height: var(--lh-xs);
+  white-space: nowrap;
+}
+.kbd {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font: var(--weight-ui) var(--text-xs) / 1 var(--control-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* The bottom margin holds the repeating footer; ScorePaper sets --print-footer on :root (RS15). */
+@page {
+  size: auto;
+  margin: 12mm 12mm 16mm;
+  @bottom-center { content: var(--print-footer, none); font-family: var(--control-font); font-size: 7pt; color: #333; vertical-align: middle; }
+}
+@media print {
+  :root, body { background: var(--paper); color: var(--ink); }
+  :root { scroll-padding: 0; }
+  body { min-width: 0; }
+  a { text-decoration: none; }
+}

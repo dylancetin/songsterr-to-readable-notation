@@ -1,0 +1,68 @@
+/*
+ * App shell: skip link, the workspace (optional docked parts sidebar + reader)
+ * and the reader's padding per layout tier.
+ *   compact  (max-width: 699px), (max-height: 520px) — no sidebar, bottom bar
+ *   medium   700–1099px — no sidebar (parts slide over), sticky transport row
+ *   expanded ≥1100px    — docked, collapsible parts sidebar
+ * The docked sidebar is only in the DOM on the expanded tier, so the grid keys
+ * off its presence rather than a width.
+ * html.has-key-dock (ReadingKeySheet, ≥1280px): the reading key is a fixed
+ * column on the right, so the workspace gives up that width and the score
+ * reflows beside it.
+ */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-3);
+  z-index: 60;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: var(--weight-ui);
+  transform: translateY(-150%);
+}
+.skip-link:focus { transform: translateY(0); }
+.app-shell { min-height: 100dvh; }
+
+.workspace { display: block; min-width: 0; }
+.has-key-dock .workspace { padding-right: var(--key-dock-w); }
+.workspace:has(> .parts-sidebar) {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  align-items: start;
+}
+
+.reader {
+  min-width: 0;
+  /* overflow-x: clip keeps full-bleed sticky backgrounds inside without breaking position: sticky. */
+  overflow-x: clip;
+  padding: var(--space-3) max(var(--gutter), env(safe-area-inset-right)) var(--space-16) max(var(--gutter), env(safe-area-inset-left));
+}
+.workspace:has(> .parts-sidebar) > .reader { border-left: 1px solid var(--line); }
+/* With the sidebar docked, the page aligns to its left edge (V16); without, it centres. */
+.workspace:has(> .parts-sidebar) > .reader .score-paper,
+.workspace:has(> .parts-sidebar) > .reader .transport-row,
+.workspace:has(> .parts-sidebar) > .reader .reader-settings { margin-inline: 0; }
+
+/* Wide displays: a wider sheet so more bars fit per line (M21). */
+@media (min-width: 1700px) {
+  .reader { --page-max-width: 1360px; }
+}
+
+/* Compact: nothing pinned at the top; leave room for the fixed bottom bar. */
+@media (max-width: 699px), (max-height: 520px) {
+  .reader {
+    padding: var(--space-3) max(var(--space-3), env(safe-area-inset-right)) calc(var(--chrome-bottom, 64px) + var(--space-6)) max(var(--space-3), env(safe-area-inset-left));
+  }
+}
+/* Phones: the full-bleed sheet starts right under the header's rule (RV15). */
+@media (max-width: 480px) {
+  .reader { padding-inline: 0; padding-top: 0; }
+}
+
+@media print {
+  .skip-link { display: none !important; }
+  .workspace, .workspace:has(> .parts-sidebar) { display: block; padding: 0 !important; }
+  .reader { padding: 0; border: 0 !important; overflow: visible; }
+}

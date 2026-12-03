@@ -1,6 +1,8 @@
 import page from "./src/index.html";
 import { ImportError, importSong } from "./src/server/songsterr";
+import { appAssetRoutes } from "./src/server/app-assets";
 import { productionRoutes } from "./src/server/static";
+import { USERSCRIPT_PATH, userscriptResponse } from "./src/server/userscript";
 import { importRequestSchema } from "./src/shared/model";
 
 const production = process.env.NODE_ENV === "production";
@@ -17,10 +19,8 @@ const server = Bun.serve({
   maxRequestBodySize: 8192,
   routes: {
     ...(production ? await productionRoutes() : { "/": page }),
-    "/songsterr-note-line.user.js": () => new Response(
-      Bun.file(new URL("./scripts/songsterr-note-line.user.js", import.meta.url)),
-      { headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" } },
-    ),
+    ...appAssetRoutes(),
+    [USERSCRIPT_PATH]: (request: Request) => userscriptResponse(request),
     "/api/health": () => Response.json({ status: "ok" }),
     "/api/import": {
       POST: async (request) => {

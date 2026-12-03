@@ -1,0 +1,58 @@
+/* NotationSample: the playable two-bar sample on the start screen. */
+.notation-sample { margin: 0; }
+.notation-sample-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sample-now { fill: var(--now-wash); stroke: var(--now-edge); stroke-width: 1; stroke-opacity: .5; }
+.sample-leader { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+.sample-leader-dot { fill: var(--ink-3); }
+.sample-callout-text { fill: var(--ink-2); font-family: var(--control-font); font-weight: var(--weight-ui); }
+/* Callout badges are outlined letters (a–d); filled black circles are reserved for the numbered how-to steps (RV18). */
+.sample-badge { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5px; }
+.sample-badge-text { fill: var(--ink); font-family: var(--control-font); }
+.notation-sample.is-playing .sample-callout { opacity: .35; transition: opacity 200ms ease; }
+
+.notation-sample-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sample;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+}
+.notation-sample-legend li { display: flex; align-items: flex-start; gap: var(--space-2); counter-increment: sample; }
+.notation-sample-legend li::before {
+  content: counter(sample);
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.notation-sample-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.notation-sample-caption cite { font-style: italic; }
+.notation-sample-play { min-width: 104px; }
+.notation-sample.is-playing .notation-sample-play { border-color: var(--now-edge); background: var(--now); color: var(--ink); }
+
+@media print {
+  .notation-sample-caption { display: none; }
+}

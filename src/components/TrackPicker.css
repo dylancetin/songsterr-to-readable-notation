@@ -1,0 +1,168 @@
+/*
+ * TrackPicker: the parts list. Docked collapsible sidebar (.parts-sidebar) on
+ * the expanded tier; inside an Overlay (.parts-overlay) as a slide-over
+ * (medium) or bottom sheet (compact). The list styles are shared.
+ */
+.parts-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100dvh;
+  padding: var(--space-4) var(--space-3) 0 var(--space-4);
+}
+.parts-heading { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding-left: var(--space-2); }
+.parts-heading h2 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong); }
+.parts-count { color: var(--ink-3); font-size: var(--text-xs); font-weight: var(--weight-ui); font-variant-numeric: tabular-nums; }
+.parts-collapse { margin-left: auto; }
+
+.parts { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.parts-tools { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0 var(--space-1); }
+.parts-search { width: 100%; }
+.parts-search > svg { color: var(--ink-3); }
+.parts-match { min-height: 0; margin: 0; color: var(--ink-3); font-size: var(--text-xs); }
+.parts-match:empty { display: none; }
+
+/* In overlays the chips scroll sideways; the edge fades only where more chips
+   hide (data-overflow from TrackPicker.tsx: "end" | "both" | "start"). */
+.parts-filters {
+  --fade: var(--space-6);
+  display: flex;
+  gap: var(--space-1);
+  margin-inline: calc(-1 * var(--space-1));
+  padding: 2px var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--space-4);
+}
+.parts-filters::-webkit-scrollbar { display: none; }
+.parts-filters[data-overflow="end"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+.parts-filters[data-overflow="both"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+.parts-filters[data-overflow="start"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+}
+/* Docked sidebar: every chip reachable with a mouse — they wrap (RV10). */
+.parts-sidebar .parts-filters { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.parts-filter { flex: none; }
+.parts-filter {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-ui);
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
+}
+@media (pointer: coarse) { .parts-filter { min-width: 44px; min-height: 44px; } }
+@media (hover: hover) and (pointer: fine) {
+  .parts-filter:hover:not([aria-pressed="true"]) { background: var(--hover); color: var(--ink); }
+}
+.parts-filter:active { transform: scale(.97); }
+.parts-filter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+.parts-list {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--space-1));
+  padding: var(--space-1) var(--space-1) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.parts-group + .parts-group { margin-top: var(--space-2); }
+.parts-group-title {
+  margin: var(--space-3) 0 var(--space-1) var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.parts-group ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+
+.track-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+@media (pointer: coarse) { .track-item { min-height: 56px; } }
+@media (hover: hover) and (pointer: fine) {
+  .track-item:hover:not(.is-selected) { background: var(--hover); }
+}
+.track-item:active:not(.is-selected) { background: var(--hover); transform: scale(.99); }
+.track-item.is-selected { background: var(--now-wash); box-shadow: inset 3px 0 0 var(--now-edge); }
+.track-item:focus-visible { box-shadow: var(--focus-ring); }
+.track-item.is-selected:focus-visible { box-shadow: inset 3px 0 0 var(--now-edge), var(--focus-ring); }
+.track-icon { display: inline-flex; color: var(--ink-3); }
+.is-selected .track-icon { color: var(--ink); }
+.track-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.track-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: var(--weight-ui);
+  line-height: var(--lh-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.is-selected .track-name { font-weight: var(--weight-strong); }
+.track-secondary {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track-state { color: var(--ink-2); }
+.parts-empty { padding: var(--space-3); color: var(--ink-2); font-size: var(--text-sm); }
+.parts-empty p { margin: 0 0 var(--space-2); }
+
+/* Inside an overlay: the overlay body scrolls; the tools stay pinned. */
+.parts-overlay .parts-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: var(--space-2);
+  background: var(--paper);
+}
+.parts-overlay .parts-list { overflow: visible; margin-inline: 0; padding-inline: 0; }
+.parts-overlay .parts-filter[aria-pressed="false"] { background: var(--paper); }
+@media (hover: hover) and (pointer: fine) {
+  .parts-overlay .track-item:not(.is-selected):hover { background: var(--hover-paper); }
+}
+.parts-overlay .parts-count { margin-left: var(--space-1); }
+
+/* Landscape phones: search and chips share one line so ~3 parts show (RV11). */
+@media (max-height: 520px) {
+  .parts-overlay .parts-tools { flex-flow: row wrap; align-items: center; column-gap: var(--space-3); }
+  .parts-overlay .parts-search { flex: 0 0 min(45%, 280px); }
+  .parts-overlay .parts-filters { flex: 1 1 0; min-width: 0; }
+  .parts-overlay .parts-match { flex-basis: 100%; }
+}
+
+@media print {
+  .parts-sidebar { display: none !important; }
+}

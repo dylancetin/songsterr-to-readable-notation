@@ -1,0 +1,80 @@
+/*
+ * Score: SVG notation rendered by Score.tsx. Glyph colours live in
+ * notation/notation.css (nt-* classes); this file styles the score's own
+ * structure: systems, bar cells, playhead, focus, loop, print.
+ */
+.score-sheet { position: relative; min-width: 0; width: 100%; }
+
+.score-system {
+  content-visibility: auto;
+  margin-bottom: var(--space-3);
+  scroll-margin-top: calc(var(--chrome-top) + var(--space-4));
+  scroll-margin-bottom: calc(var(--chrome-bottom) + var(--space-4));
+}
+.score-sheet[data-density="compact"] .score-system { margin-bottom: var(--space-2); }
+.score-system-svg { display: block; max-width: 100%; height: auto; overflow: visible; font-family: var(--control-font); }
+
+/* Bar cells (interaction). On screen the score is a set of buttons, not text: shift-click
+   and double-click must not paint a native selection across bars (RF3). Print keeps text. */
+.score-cell { outline: none; }
+.score-sheet[data-layout="screen"][data-variant="page"] .score-cell { user-select: none; -webkit-user-select: none; }
+.score-sheet[data-variant="page"] .score-cell { cursor: pointer; }
+.score-hit { fill: transparent; }
+.score-focus-ring { display: none; fill: none; stroke: var(--pitch); stroke-width: 2; }
+.score-cell:focus-visible .score-focus-ring { display: block; }
+.score-bar-number { fill: var(--score-muted); }
+.score-bar-number.is-active { fill: var(--ink); }
+
+/* "Now": playing bar wash, parked/playing edge rule, moving playhead, current note */
+.score-wash, .score-mr-progress { fill: var(--now-wash); }
+.score-edge { fill: var(--now-edge); }
+/* Current note: a filled box with a 2 px edge (the fill alone is 1.24:1 on the wash), and the
+   notehead outlined, so the note being played reads at a glance (RS8). */
+.score-current-box { display: none; fill: var(--score-current); stroke: var(--now-edge); stroke-width: 2px; }
+.score-beat[data-current] .score-current-box { display: block; }
+.score-beat[data-current] .nt-head { stroke: var(--now-edge); stroke-width: 2px; }
+
+/* Loop: the tint plus a bracket along the top of the looped bars and a "Loop" label (RS16). */
+.score-loop { fill: var(--selection); }
+.score-loop-bracket { stroke: var(--control-border); }
+.score-loop-label { fill: var(--ink-2); letter-spacing: 0.02em; }
+.score-mr-live { letter-spacing: 0.01em; }
+
+.score-caption { letter-spacing: 0.01em; }
+
+/* Drum key */
+.score-drum-legend {
+  display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3); padding: 0; list-style: none;
+  font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--ink-2);
+}
+.score-drum-legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.score-drum-legend strong { color: var(--ink); font-weight: var(--weight-strong); }
+
+@media (hover: hover) and (pointer: fine) {
+  .score-sheet[data-variant="page"] .score-cell:hover .score-hit { fill: var(--hover-paper); }
+  .score-sheet[data-variant="page"] .score-cell[data-playing]:hover .score-hit { fill: transparent; }
+}
+
+@media print {
+  .score-system { content-visibility: visible; break-inside: avoid; margin-bottom: 3mm; }
+  .score-system-svg { height: auto; }
+  .score-hit, .score-wash, .score-edge, .score-mr-progress, .score-focus-ring, .score-playhead,
+  .score-current-box, .score-loop, .score-loop-bracket, .score-loop-label, .score-mr-live { display: none !important; }
+  .score-bar-number.is-active { fill: var(--score-muted); font-weight: 600; }
+}
+
+@media (forced-colors: active) {
+  .score-wash, .score-mr-progress { fill: none; stroke: Highlight; stroke-width: 3; }
+  .score-edge { fill: Highlight; }
+  .score-current-box { fill: Highlight; stroke: CanvasText; }
+  .score-beat[data-current] .nt-head { stroke: CanvasText; }
+  .score-bar-number.is-active { fill: CanvasText; }
+  .score-loop-bracket { stroke: CanvasText; }
+  .score-loop-label { fill: CanvasText; }
+  .score-beat[data-current] .nt-pitch { fill: HighlightText; }
+  .score-focus-ring { stroke: Highlight; }
+  .score-playhead { stroke: Highlight; }
+  .score-loop { fill: none; stroke: GrayText; stroke-dasharray: 4 3; }
+  .score-sheet[data-variant="page"] .score-cell:hover .score-hit { fill: transparent; }
+}

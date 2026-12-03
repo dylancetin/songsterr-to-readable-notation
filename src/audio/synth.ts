@@ -87,3 +87,43 @@ export function createNoiseBuffer(context: BaseAudioContext): AudioBuffer {
   for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
   return buffer;
 }
+
+/** A short woodblock-like click for count-in and metronome; accented clicks are higher and louder. */
+export function soundClick({ context, output, when, accent }: {
+  context: BaseAudioContext;
+  output: AudioNode;
+  when: number;
+  accent: boolean;
+}): AudioVoice {
+  const envelope = context.createGain();
+  envelope.connect(output);
+  const oscillator = context.createOscillator();
+  oscillator.type = "square";
+  oscillator.frequency.setValueAtTime(accent ? 1760 : 1175, when);
+  const filter = context.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = accent ? 1760 : 1175;
+  filter.Q.value = 4;
+  oscillator.connect(filter);
+  filter.connect(envelope);
+  const peak = accent ? 0.5 : 0.32;
+  envelope.gain.setValueAtTime(0, when);
+  envelope.gain.linearRampToValueAtTime(peak, when + 0.002);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+  const disconnect = () => {
+    oscillator.disconnect();
+    filter.disconnect();
+    envelope.disconnect();
+  };
+  oscillator.onended = disconnect;
+  oscillator.start(when);
+  oscillator.stop(when + 0.07);
+  return {
+    stop: () => {
+      envelope.gain.cancelScheduledValues(context.currentTime);
+      envelope.gain.setValueAtTime(0, context.currentTime);
+      try { oscillator.stop(context.currentTime); } catch { /* already stopped */ }
+      disconnect();
+    },
+  };
+}

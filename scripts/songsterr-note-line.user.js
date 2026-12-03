@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Songsterr → Note / line
 // @namespace    note-line
-// @version      1.1.0
+// @version      1.2.0
 // @description  Open the current Songsterr track as readable letter notes.
 // @match        https://www.songsterr.com/*
 // @match        https://songsterr.com/*
@@ -13,7 +13,8 @@
 (() => {
   "use strict";
 
-  const SERVER_URL = "http://beelinkk.tail750ac6.ts.net:4813/";
+  // Replaced with the serving app's origin when installed from /songsterr-note-line.user.js.
+  const SERVER_URL = "http://localhost:3000/";
   const BUTTON_ID = "note-line-songsterr-button";
   const ROW_ID = "note-line-songsterr-row";
 
@@ -42,6 +43,7 @@
   row.setAttribute("aria-label", "Readable notation");
   const button = document.createElement("a");
   button.id = BUTTON_ID;
+  button.target = "_blank";
   button.rel = "noreferrer";
   button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h18M3 12h18M3 17h18M16 3v12"/><ellipse cx="13" cy="17" rx="3" ry="2" fill="currentColor"/></svg><span>Read letter notes</span>';
   row.append(button);

@@ -1,0 +1,20 @@
+/* BrandMark: N and L as two beamed letter-notes (V15), plus the wordmark. */
+.brand-mark { display: block; width: 36px; height: 32px; overflow: visible; }
+.brand-mark-letter { fill: none; stroke: var(--pitch); stroke-width: 2.6; stroke-linecap: square; stroke-linejoin: miter; }
+.brand-mark-stem { fill: none; stroke: var(--ink); stroke-width: 2; }
+.brand-mark-beam { fill: var(--ink); }
+
+.brand-wordmark {
+  color: var(--ink);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.brand-slash { color: var(--now-edge); font-weight: 700; }
+
+@media (forced-colors: active) {
+  .brand-mark-letter, .brand-mark-stem { stroke: CanvasText; }
+  .brand-mark-beam { fill: CanvasText; }
+}

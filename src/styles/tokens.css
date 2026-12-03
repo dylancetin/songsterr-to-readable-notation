@@ -1,0 +1,120 @@
+/*
+ * Design tokens. Custom properties only — no selectors other than :root
+ * (plus media queries that re-map tokens, e.g. print / forced-colors).
+ *
+ * Direction: "the marked-up part" — a white sheet on a slightly darker desk,
+ * near-black ink, ONE blue reserved for pitch letters / links / focus, and
+ * highlighter yellow for anything "current" (playing bar, selected part, Play).
+ *
+ * Rules:
+ *  - Blue (--pitch) is never a button fill or a pressed-state colour.
+ *  - Yellow (--now*) only means "current / now".
+ *  - Use only the type, space and radius steps below — no literal px sizes
+ *    for font-size / spacing in component CSS.
+ */
+:root {
+  /* ---- Surfaces ---- */
+  --desk: #e4e8ee;
+  --paper: #fff;
+  --hover: #d8dee6;          /* the single hover / track fill on desk */
+  --hover-paper: #eef1f5;    /* hover fill on paper */
+  --selection: #d7e8f5;
+
+  /* ---- Ink ---- */
+  --ink: #14202e;            /* 13.4:1 on desk */
+  --ink-2: #47576a;          /* secondary text: 6.0 desk / 7.4 paper */
+  --ink-3: #566577;          /* tertiary text (floor): 4.85 desk / 5.96 paper */
+  --pitch: #1f5fa8;          /* note letters, links, focus ring ONLY: 6.4 paper */
+  --pitch-soft: #4f80b3;     /* duration extenders / secondary pitch marks (4.1 paper, 3.6 on --now-wash) */
+
+  /* ---- "Now" (highlighter) ---- */
+  --now: #ffd43b;            /* Play fill, selected-part marker */
+  --now-hover: #f5c518;
+  --now-wash: #fff0a8;       /* playing bar / selected row wash: ink 14.3, pitch 5.6 */
+  --now-edge: #a16207;       /* 4.9 on paper — non-text indicator edge */
+
+  /* ---- Lines & control chrome ---- */
+  --line: #c9d1da;           /* decorative separators */
+  --control-border: #6f7d8f; /* 3.4 desk / 4.2 paper */
+  --barline: #728194;        /* 4.0 on paper, 3.5 on --now-wash */
+  --guide: #c3ced7;          /* faint guides inside the score */
+
+  /* ---- Feedback ---- */
+  --danger: #a3271f;
+  --danger-wash: #fdeeed;
+  --success: #1f7a4d;
+
+  /* ---- Score palette (consumed by Score.tsx via CSS classes / var()) ---- */
+  --score-note: var(--pitch);
+  --score-rhythm: #263746;
+  --score-muted: var(--ink-3);
+  --score-guide: var(--guide);
+  --score-barline: var(--barline);
+
+  /* ---- Typography ---- */
+  --control-font: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --title-font: "Lora", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --text-xs: 12px;  --lh-xs: 1.35;   /* captions, units, metadata labels — the floor */
+  --text-sm: 13px;  --lh-sm: 1.4;    /* control labels, secondary rows */
+  --text-md: 14px;  --lh-md: 1.45;   /* default UI: buttons, inputs, track names */
+  --text-lg: 16px;  --lh-lg: 1.55;   /* body copy, text inputs (prevents iOS zoom) */
+  --text-xl: 20px;  --lh-xl: 1.3;    /* part heading, brand wordmark */
+  --text-display: clamp(32px, 3.4vw, 48px); --lh-display: 1.1;
+  --text-title-compact: 22px;    /* song title on the compact paper */
+  --text-display-compact: 32px;  /* start-screen heading on phones */
+  --weight-body: 400; --weight-ui: 600; --weight-strong: 700;
+
+  /* ---- Spacing scale ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
+
+  /* ---- Radii ---- */
+  --radius-control: 8px;     /* buttons, fields, segmented containers */
+  --radius-inner: 6px;       /* segments, list rows */
+  --radius-sheet: 2px;       /* paper, legend, toast */
+  --radius-overlay: 12px;    /* floating chrome: sheets (top corners), slide-overs, popovers */
+
+  /* ---- Elevation ---- */
+  --shadow-raised: 0 1px 2px rgb(20 32 46 / .18);
+  --shadow-paper: 0 0 0 1px rgb(20 32 46 / .06), 0 1px 2px rgb(20 32 46 / .08), 0 12px 32px -12px rgb(20 32 46 / .22);
+  --shadow-stuck: 0 6px 12px -8px rgb(20 32 46 / .25);
+  --shadow-overlay: 0 0 0 1px rgb(20 32 46 / .08), 0 16px 48px -12px rgb(20 32 46 / .35);
+  --focus-ring: 0 0 0 2px var(--desk), 0 0 0 4px var(--pitch);
+
+  /* ---- Controls ---- */
+  --control-h: 36px;         /* raised to 44px on coarse pointers in base.css */
+
+  /* ---- Layout ---- */
+  --sidebar-w: 260px;
+  --key-dock-w: clamp(320px, 26vw, 400px); /* reading key docked beside the score (≥1280px) */
+  --gutter: 24px;
+  --header-height: 64px;
+  --page-max-width: 1200px;
+  /* Live chrome insets, kept up to date by the layout (ResizeObserver).
+     Scroll-into-view logic must keep targets between these. */
+  --chrome-top: 0px;         /* height of sticky chrome pinned to the top */
+  --chrome-bottom: 0px;      /* height of fixed chrome pinned to the bottom */
+  /* Layout tiers (documentation; media queries can't read vars):
+     compact  = (max-width: 699px), (max-height: 520px)
+     medium   = (min-width: 700px) and (max-width: 1099px) and (min-height: 521px)
+     expanded = (min-width: 1100px) and (min-height: 521px) */
+}
+
+/* Wide displays: the text tokens step up (base.css), so the sidebar grows too (RV21). */
+@media (min-width: 1700px) {
+  :root { --sidebar-w: 300px; }
+}
+
+@media print {
+  :root {
+    --ink-2: #222; --ink-3: #333; --barline: #000; --line: #999; --guide: #bbb;
+    --pitch: #0b3d91; --score-rhythm: #000;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --score-note: CanvasText; --score-rhythm: CanvasText; --score-muted: CanvasText;
+    --score-guide: GrayText; --score-barline: CanvasText;
+  }
+}

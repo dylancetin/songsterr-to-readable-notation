@@ -1,0 +1,78 @@
+/* SongLinkForm: the Songsterr link field (start screen "hero" + header variants). */
+.song-link-form { position: relative; min-width: 0; }
+.song-link-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.song-link-field { flex: 1 1 auto; min-width: 0; }
+.song-link-field > input { font-size: var(--text-lg); font-weight: var(--weight-body); }
+.song-link-field > input::placeholder { text-overflow: ellipsis; }
+.song-link-field > svg { color: var(--ink-3); }
+.song-link-field:focus-within > svg { color: var(--ink); }
+.song-link-field.has-error > svg { color: var(--danger); }
+.song-link-paste { flex: none; min-height: calc(var(--control-h) - 8px); padding-inline: var(--space-2); color: var(--ink); }
+.song-link-submit { flex: none; }
+/* One disabled look for every variant (RV13): an outlined paper button, not a faded ink slab. */
+.song-link-form .song-link-submit:disabled { border-color: var(--line); background: var(--hover-paper); color: var(--ink-3); opacity: 1; cursor: not-allowed; }
+.song-link-form[aria-busy="true"] .song-link-submit { opacity: 1; cursor: progress; }
+.song-link-cancel { flex: none; }
+
+.song-link-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+}
+.song-link-message > svg { flex: none; margin-top: 2px; }
+.song-link-message.is-error { color: var(--danger); }
+.song-link-message .text-button { font-size: inherit; text-decoration-color: currentColor; }
+.song-link-message .text-button > svg { margin-left: -4px; }
+.song-link-detail { display: inline; margin-left: var(--space-2); color: var(--ink-3); font-size: var(--text-xs); }
+.song-link-detail summary { display: inline; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.song-link-detail[open] { display: block; margin: var(--space-1) 0 0; }
+.song-link-detail code { display: block; margin-top: var(--space-1); font-family: ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
+
+/* Hero: big field, message slot reserved below so errors never move the page. */
+.song-link-form-hero { --control-h: 52px; }
+.song-link-form-hero .song-link-field { padding-left: var(--space-4); border-width: 1.5px; box-shadow: var(--shadow-raised); }
+.song-link-form-hero .song-link-field:focus-within { box-shadow: var(--focus-ring); }
+.song-link-form-hero .song-link-submit { padding-inline: var(--space-6); font-size: var(--text-lg); }
+.song-link-form-hero .song-link-message { min-height: calc(2em * var(--lh-sm)); margin-top: var(--space-2); }
+
+/* Header: compact field; message/popover float below without moving anything. */
+.song-link-form-header { flex: 1 1 auto; max-width: 720px; }
+.song-link-form-header .song-link-field { height: 40px; min-height: 40px; }
+.song-link-form-header .song-link-field > input { height: 38px; font-size: var(--text-md); }
+.song-link-form-header .song-link-submit { height: 40px; min-height: 40px; }
+.song-link-form-header .song-link-message,
+.song-link-popover {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  z-index: 45;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  box-shadow: var(--shadow-overlay);
+}
+.song-link-form-header .song-link-message.is-error { border-left: 3px solid var(--danger); border-radius: var(--radius-sheet); }
+.song-link-popover { padding: var(--space-2); }
+
+@media (pointer: coarse) {
+  .song-link-form-header .song-link-field, .song-link-form-header .song-link-submit { height: 44px; min-height: 44px; }
+  .song-link-form-header .song-link-field > input { height: 42px; font-size: 16px; }
+  .song-link-field > input { font-size: 16px; }
+}
+
+@media (max-width: 699px), (max-height: 520px) {
+  .song-link-form-hero { --control-h: 48px; }
+  .song-link-form-hero .song-link-row { flex-wrap: wrap; }
+  .song-link-form-hero .song-link-field { flex-basis: 100%; }
+  .song-link-form-hero .song-link-submit { flex: 1 1 auto; }
+  .song-link-form-header .song-link-submit > span { display: none; }
+  .song-link-form-header .song-link-submit { width: 44px; padding: 0; }
+}
+
+@media print {
+  .song-link-form { display: none !important; }
+}

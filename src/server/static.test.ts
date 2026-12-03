@@ -31,3 +31,34 @@ describe("production frontend", () => {
     await expect(productionRoutes(join(directory, "missing"))).rejects.toThrow("bun run prod");
   });
 });
+
+describe("userscript", () => {
+  test("is served with the request origin, update URLs and a new-tab link — never a private host", async () => {
+    const { userscriptResponse } = await import("./userscript");
+    const response = await userscriptResponse(new Request("https://notes.example/songsterr-note-line.user.js"));
+    const script = await response.text();
+    expect(response.headers.get("Content-Type")).toContain("javascript");
+    expect(script).toContain('const SERVER_URL = "https://notes.example/";');
+    expect(script).toContain("// @downloadURL  https://notes.example/songsterr-note-line.user.js");
+    expect(script).toContain("// @updateURL    https://notes.example/songsterr-note-line.user.js");
+    expect(script.indexOf("@updateURL")).toBeLessThan(script.indexOf("==/UserScript=="));
+    expect(script).toContain('button.target = "_blank"');
+    expect(script).toContain('button.rel = "noreferrer"');
+    expect(script).not.toContain("beelinkk");
+    expect(script).not.toContain("localhost");
+  });
+
+  test("honours a reverse proxy's forwarded scheme and host", async () => {
+    const { requestOrigin, personalizeUserscript } = await import("./userscript");
+    const request = new Request("http://127.0.0.1:4813/songsterr-note-line.user.js", {
+      headers: { "x-forwarded-proto": "https", "x-forwarded-host": "music.example.org" },
+    });
+    expect(requestOrigin(request)).toBe("https://music.example.org");
+    expect(requestOrigin(new Request("http://127.0.0.1:4813/x", { headers: { "x-forwarded-host": "bad host/<x>" } }))).toBe("http://127.0.0.1:4813");
+    // Idempotent: personalising twice doesn't duplicate headers.
+    const source = '// ==UserScript==\n// @name x\n// ==/UserScript==\nconst SERVER_URL = "http://a/";\n';
+    const twice = personalizeUserscript(personalizeUserscript(source, "https://b.example"), "https://c.example");
+    expect(twice.match(/@updateURL/g)).toHaveLength(1);
+    expect(twice).toContain('const SERVER_URL = "https://c.example/";');
+  });
+});

@@ -1,8 +1,43 @@
-import type { ScoreNote, ScoreTrack } from "../shared/model";
+import type { Measure, ScoreNote, ScoreTrack } from "../shared/model";
 
 export type PlaybackNote = Pick<ScoreNote, "kind" | "midi"> & { start: number; duration: number };
-export type PlaybackMeasure = { number: number; start: number; duration: number };
-export type PlaybackTimeline = { notes: PlaybackNote[]; measures: PlaybackMeasure[]; duration: number };
+
+/**
+ * One bar in *playing order*. With repeats played as written, the same bar
+ * number can appear more than once (`pass` tells the occurrences apart).
+ * Times are in score seconds at the written tempo (speed 1).
+ */
+export type PlaybackMeasure = {
+  /** Bar number as printed (`Measure.number`). */
+  number: number;
+  /** Index into `track.measures`. */
+  index: number;
+  /** 1-based pass through the enclosing repeat. */
+  pass: number;
+  start: number;
+  duration: number;
+  /** Metronome pulses in this bar (beats; compound meters count dotted beats). */
+  pulses: number;
+  /** A note starts in this bar. */
+  hasOnset: boolean;
+  /** Any note sounds during this bar (onset or held over). */
+  sounding: boolean;
+};
+
+export type PlaybackClick = { time: number; accent: boolean };
+
+export type PlaybackTimeline = {
+  notes: PlaybackNote[];
+  measures: PlaybackMeasure[];
+  /** Metronome pulses for the whole timeline, sorted by time. */
+  clicks: PlaybackClick[];
+  duration: number;
+};
+
+export type TimelineOptions = {
+  /** Play repeat signs and alternate endings as written (default true). */
+  repeats?: boolean;
+};
 
 function swingPosition(position: number, feel: string | null): number {
   const pair = feel === "8th" ? 1 : feel === "16th" ? 0.5 : null;
@@ -12,18 +47,78 @@ function swingPosition(position: number, feel: string | null): number {
   return base + pair * (fraction <= 0.5 ? fraction * 4 / 3 : 2 / 3 + (fraction - 0.5) * 2 / 3);
 }
 
-export function buildPlaybackTimeline(track: ScoreTrack): PlaybackTimeline {
+/** Pulses per bar: 6/8, 9/8, 12/8 count dotted quarters; everything else counts the written beat. */
+export function measurePulses(timeSignature: Measure["timeSignature"]): number {
+  const { beats, unit } = timeSignature;
+  if (unit >= 8 && beats > 3 && beats % 3 === 0) return beats / 3;
+  return Math.max(1, beats);
+}
+
+/**
+ * Expand repeat signs and alternate endings into playing order.
+ * `repeatCount` on a closing bar is the total number of times the section is
+ * played. Falls back to written order if the markup is inconsistent.
+ */
+export function playingOrder(measures: readonly Measure[]): { index: number; pass: number }[] {
+  const linear = measures.map((_, index) => ({ index, pass: 1 }));
+  if (!measures.some((measure) => measure.repeatCount > 0 || measure.alternateEndings.length > 0)) return linear;
+  const order: { index: number; pass: number }[] = [];
+  const jumps = new Map<number, number>();
+  let sectionStart = 0;
+  let pass = 1;
+  let index = 0;
+  let afterEnding = false;
+  const limit = measures.length * 6;
+  while (index < measures.length) {
+    if (order.length > limit) return linear;
+    const measure = measures[index];
+    if (!measure) break;
+    if ((measure.repeatStart && index !== sectionStart) || (afterEnding && measure.alternateEndings.length === 0)) {
+      // A new repeat section, or the first bar after the last alternate ending.
+      sectionStart = index;
+      pass = 1;
+    }
+    afterEnding = false;
+    if (measure.alternateEndings.length > 0 && !measure.alternateEndings.includes(pass)) {
+      index++;
+      continue;
+    }
+    order.push({ index, pass });
+    afterEnding = measure.alternateEndings.length > 0;
+    if (measure.repeatCount > 1) {
+      const done = jumps.get(index) ?? 0;
+      if (done < measure.repeatCount - 1) {
+        jumps.set(index, done + 1);
+        pass++;
+        index = sectionStart;
+        afterEnding = false;
+        continue;
+      }
+      jumps.delete(index);
+      sectionStart = index + 1;
+      pass = 1;
+    }
+    index++;
+  }
+  return order.length > 0 ? order : linear;
+}
+
+export function buildPlaybackTimeline(track: ScoreTrack, { repeats = true }: TimelineOptions = {}): PlaybackTimeline {
+  const order = repeats ? playingOrder(track.measures) : track.measures.map((_, index) => ({ index, pass: 1 }));
   let quarters = 0;
-  const sourceMeasures = track.measures.map((measure) => {
+  const entries = order.flatMap(({ index, pass }) => {
+    const measure = track.measures[index];
+    if (!measure) return [];
     const duration = 4 * measure.timeSignature.beats / measure.timeSignature.unit;
-    const result = { measure, start: quarters, duration };
+    const entry = { measure, pass, start: quarters, duration };
     quarters += duration;
-    return result;
+    return [entry];
   });
-  const tempoPoints = [{ quarter: 0, bpm: 120 }, ...track.tempos.flatMap((tempo) => {
-    const source = sourceMeasures.find(({ measure }) => measure.index === tempo.measure);
-    return source ? [{ quarter: source.start + tempo.position, bpm: tempo.bpm }] : [];
-  })].sort((a, b) => a.quarter - b.quarter);
+  const tempoPoints = [{ quarter: 0, bpm: 120 }, ...entries.flatMap((entry) =>
+    track.tempos
+      .filter((tempo) => tempo.measure === entry.measure.index)
+      .map((tempo) => ({ quarter: entry.start + tempo.position, bpm: tempo.bpm })),
+  )].sort((a, b) => a.quarter - b.quarter);
   let previousQuarter = 0;
   let seconds = 0;
   let bpm = 120;
@@ -43,10 +138,16 @@ export function buildPlaybackTimeline(track: ScoreTrack): PlaybackTimeline {
   }
 
   const notes: PlaybackNote[] = [];
+  const clicks: PlaybackClick[] = [];
   const previousNotes = new Map<number, Map<string, PlaybackNote>>();
-  const measures = sourceMeasures.map(({ measure, start: measureStart, duration }) => {
+  const measures: PlaybackMeasure[] = entries.map(({ measure, pass, start: measureStart, duration }) => {
     const start = secondsAt(measureStart);
     const end = secondsAt(measureStart + duration);
+    const pulses = measurePulses(measure.timeSignature);
+    for (let pulse = 0; pulse < pulses; pulse++) {
+      clicks.push({ time: secondsAt(measureStart + duration * pulse / pulses), accent: pulse === 0 });
+    }
+    let hasOnset = false;
     for (const [voiceIndex, voice] of measure.voices.entries()) {
       let previous = previousNotes.get(voiceIndex) ?? new Map<string, PlaybackNote>();
       const graceOffsets = new Map<number, number>();
@@ -78,21 +179,43 @@ export function buildPlaybackTimeline(track: ScoreTrack): PlaybackTimeline {
             const event = { kind: note.kind, midi: note.midi, start: noteStart, duration: noteDuration };
             notes.push(event);
             current.set(key, event);
+            hasOnset = true;
           }
         }
         if (!beat.grace) previous = current;
       }
       previousNotes.set(voiceIndex, previous);
     }
-    return { number: measure.number, start, duration: end - start };
+    return { number: measure.number, index: measure.index, pass, start, duration: end - start, pulses, hasOnset, sounding: hasOnset };
   });
   notes.sort((a, b) => a.start - b.start);
-  return { notes, measures, duration: secondsAt(quarters) };
+  // Held notes (ties) make later bars "sounding" even without an onset.
+  for (const note of notes) {
+    const end = note.start + note.duration;
+    for (let index = measureIndexAt(measures, note.start); index >= 0 && index < measures.length; index++) {
+      const measure = measures[index];
+      if (!measure || measure.start >= end - 1e-6) break;
+      measure.sounding = true;
+    }
+  }
+  return { notes, measures, clicks, duration: secondsAt(quarters) };
+}
+
+/** Index (in playing order) of the bar containing `position`; clamps to the ends. */
+export function measureIndexAt(measures: readonly PlaybackMeasure[], position: number): number {
+  if (measures.length === 0) return -1;
+  let low = 0;
+  let high = measures.length - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if ((measures[middle]?.start ?? 0) <= position + 1e-9) low = middle;
+    else high = middle - 1;
+  }
+  return low;
 }
 
 export function playbackMeasureAt(timeline: PlaybackTimeline, position: number): PlaybackMeasure | undefined {
-  return timeline.measures.find((measure) => position >= measure.start && position < measure.start + measure.duration)
-    ?? timeline.measures.at(-1);
+  return timeline.measures[measureIndexAt(timeline.measures, position)];
 }
 
 export function formatPlaybackTime(seconds: number): string {

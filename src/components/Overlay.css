@@ -1,0 +1,174 @@
+/*
+ * Overlay: the shared <dialog> surface for sheets, slide-overs, side panels and
+ * popovers (Overlay.tsx). Content components style only their own classes
+ * inside .overlay-body.
+ */
+.overlay {
+  --overlay-ease: cubic-bezier(.32, .72, 0, 1);
+  position: fixed;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+.overlay::backdrop {
+  background: rgb(20 32 46 / 0);
+  transition: background-color 240ms ease, overlay 240ms allow-discrete, display 240ms allow-discrete;
+}
+.overlay[open]::backdrop { background: rgb(20 32 46 / .42); }
+@starting-style { .overlay[open]::backdrop { background: rgb(20 32 46 / 0); } }
+
+.overlay-surface {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-height: inherit;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: var(--shadow-overlay);
+}
+.overlay-header {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6);
+}
+.overlay-header h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: var(--lh-xl);
+}
+.overlay-header h2:focus-visible { box-shadow: none; outline: none; }
+.overlay-close { color: var(--ink-2); }
+.overlay-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  /* 4px on top so the focus ring of a first control is never clipped by the scroller (RV8). */
+  padding: var(--space-1) var(--space-6) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* ---- Bottom sheet (compact) ---- */
+.overlay-sheet {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-height: min(88dvh, calc(100dvh - max(24px, env(safe-area-inset-top))));
+  transform: translateY(100%);
+  transition: transform 320ms var(--overlay-ease), overlay 320ms allow-discrete, display 320ms allow-discrete;
+}
+.overlay-sheet[open] { transform: translateY(var(--drag, 0px)); }
+@starting-style { .overlay-sheet[open] { transform: translateY(100%); } }
+.overlay-sheet.is-dragging { transition: none; }
+.overlay-sheet .overlay-surface { border-radius: var(--radius-overlay) var(--radius-overlay) 0 0; }
+.overlay-sheet .overlay-header { padding-top: var(--space-4); touch-action: none; cursor: grab; }
+.overlay-sheet .overlay-body { padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom)); }
+.overlay-sheet .overlay-header { padding-left: max(var(--space-4), env(safe-area-inset-left)); padding-right: max(var(--space-2), env(safe-area-inset-right)); }
+.overlay-grabber {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  transform: translateX(-50%);
+}
+/* Landscape phones / short windows (RV11): use almost the full height, drop the
+   grabber and slim the header so the content gets the rows. */
+@media (max-height: 520px) {
+  .overlay-sheet { max-height: calc(100dvh - var(--space-2)); }
+  .overlay-sheet .overlay-grabber { display: none; }
+  .overlay-sheet .overlay-header { min-height: 44px; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+}
+/* Landscape phones: the sheet is a centred card so it doesn't span 844px. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .overlay-sheet { left: 50%; right: auto; width: min(720px, calc(100vw - 32px)); transform: translate(-50%, 100%); }
+  .overlay-sheet[open] { transform: translate(-50%, var(--drag, 0px)); }
+  @starting-style { .overlay-sheet[open] { transform: translate(-50%, 100%); } }
+}
+
+/* ---- Left slide-over (medium parts list) ---- */
+.overlay-slide-left {
+  inset: 0 auto 0 0;
+  width: min(380px, 88vw);
+  height: 100dvh;
+  transform: translateX(-100%);
+  transition: transform 300ms var(--overlay-ease), overlay 300ms allow-discrete, display 300ms allow-discrete;
+}
+.overlay-slide-left[open] { transform: none; }
+@starting-style { .overlay-slide-left[open] { transform: translateX(-100%); } }
+.overlay-slide-left .overlay-surface { border-radius: 0 var(--radius-overlay) var(--radius-overlay) 0; padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); }
+
+/* ---- Right slide-over (reading key on medium / narrow expanded). Modal. ---- */
+.overlay-slide-right {
+  inset: 0 0 0 auto;
+  width: min(420px, 88vw);
+  height: 100dvh;
+  transform: translateX(100%);
+  transition: transform 300ms var(--overlay-ease), overlay 300ms allow-discrete, display 300ms allow-discrete;
+}
+.overlay-slide-right[open] { transform: none; }
+@starting-style { .overlay-slide-right[open] { transform: translateX(100%); } }
+.overlay-slide-right .overlay-surface { border-radius: var(--radius-overlay) 0 0 var(--radius-overlay); padding-top: env(safe-area-inset-top); padding-right: env(safe-area-inset-right); }
+
+/* ---- Docked right column (reading key on wide screens). Non-modal. ----
+   A column, not a floating card: it runs from the top of .workspace (set
+   inline by Overlay.tsx; 0 once the header has scrolled away) to the bottom,
+   and html.has-key-dock pads the workspace by --key-dock-w so the score
+   reflows beside it instead of under it (RV4, RF14). `height: auto` beats the
+   UA's `dialog { height: fit-content }`, which otherwise ignores the bottom
+   inset and leaves the body unscrollable (RS1). */
+.overlay-dock-right {
+  inset: 0 0 0 auto;
+  z-index: 30;
+  width: var(--key-dock-w);
+  height: auto;
+  opacity: 0;
+  transform: translateX(var(--space-4));
+  transition: opacity 160ms ease, transform 220ms var(--overlay-ease), overlay 220ms allow-discrete, display 220ms allow-discrete;
+}
+.overlay-dock-right[open] { opacity: 1; transform: none; }
+@starting-style { .overlay-dock-right[open] { opacity: 0; transform: translateX(var(--space-4)); } }
+.overlay-dock-right .overlay-surface {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  padding-right: env(safe-area-inset-right);
+}
+.overlay-dock-right .overlay-header { padding-left: var(--space-6); }
+
+/* ---- Anchored popover ---- */
+.overlay-popover {
+  /* Top-left until Overlay.tsx places it (never at its static spot in the page). */
+  inset: 0 auto auto 0;
+  z-index: 40;
+  width: min(360px, calc(100vw - 16px));
+  opacity: 0;
+  transform: scale(.97) translateY(-4px);
+  transform-origin: top right;
+  transition: opacity 140ms ease, transform 180ms var(--overlay-ease), overlay 180ms allow-discrete, display 180ms allow-discrete;
+}
+.overlay-popover[data-side="above"] { transform-origin: bottom right; transform: scale(.97) translateY(4px); }
+.overlay-popover[open] { opacity: 1; transform: none; }
+@starting-style { .overlay-popover[open] { opacity: 0; transform: scale(.97); } }
+.overlay-popover .overlay-surface { border-radius: var(--radius-overlay); }
+.overlay-popover .overlay-header { min-height: 48px; padding-left: var(--space-4); }
+.overlay-popover .overlay-header h2 { font-size: var(--text-md); }
+.overlay-popover .overlay-body { padding: var(--space-1) var(--space-4) var(--space-4); }
+
+@media print {
+  .overlay { display: none !important; }
+}

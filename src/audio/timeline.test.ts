@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Beat, Measure, ScoreTrack } from "../shared/model";
-import { buildPlaybackTimeline, formatPlaybackTime, playbackMeasureAt } from "./timeline";
+import { buildPlaybackTimeline, formatPlaybackTime, measurePulses, playbackMeasureAt, playingOrder } from "./timeline";
 
 function note(id: string, start: number, duration: number, overrides: Partial<Extract<Beat, { kind: "notes" }>> = {}): Beat {
   return {
@@ -34,7 +34,10 @@ describe("playback timing", () => {
       ] })], [note("bass", 1, 2, { notes: [{ kind: "pitch", midi: 36, tie: false }] })]]),
     ]));
     expect(timeline.duration).toBe(4);
-    expect(timeline.measures).toEqual([{ number: 1, start: 0, duration: 2 }, { number: 2, start: 2, duration: 2 }]);
+    expect(timeline.measures.map(({ number, start, duration }) => ({ number, start, duration })))
+      .toEqual([{ number: 1, start: 0, duration: 2 }, { number: 2, start: 2, duration: 2 }]);
+    expect(timeline.measures.map(({ hasOnset, sounding }) => ({ hasOnset, sounding })))
+      .toEqual([{ hasOnset: false, sounding: false }, { hasOnset: true, sounding: true }]);
     expect(timeline.notes.map(({ midi, start, duration }) => ({ midi, start, duration }))).toEqual([
       { midi: 60, start: 2.5, duration: 0.5 }, { midi: 64, start: 2.5, duration: 0.5 },
       { midi: 36, start: 2.5, duration: 1 },
@@ -114,5 +117,74 @@ describe("playback timing", () => {
     expect(timeline.notes).toEqual([{ kind: "percussion", midi: 38, start: 0, duration: 0.5 }]);
     expect(timeline.duration).toBe(2);
     expect(formatPlaybackTime(125.9)).toBe("2:05");
+  });
+
+  test("marks bars held over by a tie as sounding without an onset", () => {
+    const timeline = buildPlaybackTimeline(track([
+      measure(1, [[note("long", 0, 4)]]),
+      measure(2, [[note("tied", 0, 4, { notes: [{ kind: "pitch", midi: 60, tie: true }] })]]),
+      measure(3, [[]]),
+    ]));
+    expect(timeline.measures.map(({ hasOnset, sounding }) => [hasOnset, sounding])).toEqual([[true, true], [false, true], [false, false]]);
+  });
+
+  test("emits metronome pulses with accents, counting dotted beats in compound meters", () => {
+    expect(measurePulses({ beats: 4, unit: 4 })).toBe(4);
+    expect(measurePulses({ beats: 6, unit: 8 })).toBe(2);
+    expect(measurePulses({ beats: 12, unit: 8 })).toBe(4);
+    expect(measurePulses({ beats: 3, unit: 8 })).toBe(3);
+    const timeline = buildPlaybackTimeline(track([
+      measure(1, [[]]),
+      measure(2, [[]], { timeSignature: { beats: 6, unit: 8 } }),
+    ]));
+    expect(timeline.clicks).toEqual([
+      { time: 0, accent: true }, { time: 0.5, accent: false }, { time: 1, accent: false }, { time: 1.5, accent: false },
+      { time: 2, accent: true }, { time: 2.75, accent: false },
+    ]);
+  });
+});
+
+describe("repeats played as written", () => {
+  const order = (measures: Measure[]) => playingOrder(measures).map(({ index, pass }) => `${index + 1}${pass > 1 ? `'${pass}` : ""}`);
+
+  test("plays a closed repeat twice and continues", () => {
+    expect(order([
+      measure(1, [[]]),
+      measure(2, [[]], { repeatStart: true }),
+      measure(3, [[]], { repeatCount: 2 }),
+      measure(4, [[]]),
+    ])).toEqual(["1", "2", "3", "2'2", "3'2", "4"]);
+  });
+
+  test("a repeat with no start sign goes back to the beginning, and counts above two repeat more", () => {
+    expect(order([measure(1, [[]]), measure(2, [[]], { repeatCount: 3 })])).toEqual(["1", "2", "1'2", "2'2", "1'3", "2'3"]);
+  });
+
+  test("takes first and second endings on the matching pass", () => {
+    expect(order([
+      measure(1, [[]], { repeatStart: true }),
+      measure(2, [[]], { alternateEndings: [1], repeatCount: 2 }),
+      measure(3, [[]], { alternateEndings: [2] }),
+      measure(4, [[]]),
+    ])).toEqual(["1", "2", "1'2", "3'2", "4"]);
+  });
+
+  test("timeline uses playing order: repeated bars appear twice and the duration grows", () => {
+    const timeline = buildPlaybackTimeline(track([
+      measure(1, [[note("a", 0, 1)]], { repeatStart: true }),
+      measure(2, [[]], { repeatCount: 2 }),
+    ]));
+    expect(timeline.measures.map(({ number, pass, start }) => [number, pass, start])).toEqual([[1, 1, 0], [2, 1, 2], [1, 2, 4], [2, 2, 6]]);
+    expect(timeline.notes.map((event) => event.start)).toEqual([0, 4]);
+    expect(timeline.duration).toBe(8);
+    expect(buildPlaybackTimeline(track([measure(1, [[]], { repeatStart: true }), measure(2, [[]], { repeatCount: 2 })]), { repeats: false }).duration).toBe(4);
+  });
+
+  test("tempo changes apply on every pass through a repeated bar", () => {
+    const timeline = buildPlaybackTimeline(track([
+      measure(1, [[]], { repeatStart: true }),
+      measure(2, [[]], { repeatCount: 2 }),
+    ], [{ measure: 0, position: 0, bpm: 120 }, { measure: 1, position: 0, bpm: 60 }]));
+    expect(timeline.measures.map(({ start }) => start)).toEqual([0, 2, 6, 8]);
   });
 });

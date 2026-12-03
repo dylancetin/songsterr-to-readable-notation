@@ -1,0 +1,168 @@
+/*
+ * ReaderToolbar: the reader chrome per layout tier.
+ *   .transport-row  expanded + medium — the ONLY sticky thing at the top (V2, M19)
+ *   .reader-settings expanded, only where it fits on one line (reader ≥1030px
+ *                    wide, RV5) — set-once view controls; scrolls away
+ * [data-room] on .reader-chrome (ReaderToolbar.tsx, from the reader's content
+ * width): full | roomy | snug | tight — which transport extras stay inline.
+ *   .transport-bar  compact — fixed bottom bar (M3)
+ * Tier queries (keep in sync with hooks/useLayoutTier.ts):
+ *   compact  (max-width: 699px), (max-height: 520px)
+ *   medium   (min-width: 700px) and (max-width: 1099px) and (min-height: 521px)
+ *   expanded (min-width: 1100px) and (min-height: 521px)
+ */
+/* display: contents so the sticky row's containing block is the whole .reader. */
+.reader-chrome { display: contents; }
+.transport-row, .reader-settings { max-width: var(--page-max-width); margin-inline: auto; }
+.transport-row { margin-bottom: var(--space-4); }
+.transport-row + .reader-settings { margin-top: calc(-1 * var(--space-3)); }
+.reader-settings { margin-bottom: var(--space-4); }
+.transport-sentinel { display: block; height: 0; }
+
+/* ------------------------------------------------------------------ */
+/* Sticky transport row (expanded + medium)                             */
+/* ------------------------------------------------------------------ */
+.transport-row {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding-block: var(--space-3);
+  background: var(--desk);
+  /* Full-bleed desk behind the row, horizontally ONLY (RV2/RS2): a border-image
+     outset paints 100vmax left and right but nothing above or below, so no desk
+     band hides the score under a stuck row. .reader's overflow-x: clip trims it
+     at the reader's edges. --chrome-top is exactly this box's height. */
+  border-image: linear-gradient(var(--desk), var(--desk)) fill 0 / 0 / 0 100vmax;
+}
+.transport-row::after {
+  content: "";
+  position: absolute;
+  inset: auto -100vmax 0;
+  height: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+/* Stuck: the rule plus a soft shadow (transparent, so nothing is hidden). */
+.transport-row.is-stuck::after { opacity: 1; box-shadow: var(--shadow-stuck); }
+
+.transport-group { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+.transport-row .bar-field { flex: none; min-width: 112px; }
+.transport-seek { flex: 1 1 160px; min-width: 120px; }
+.transport-end { margin-left: auto; }
+.transport-row .transport-loop:not(.is-icon) { min-width: 84px; }
+
+.parts-button { max-width: 200px; gap: var(--space-2); }
+.parts-button > svg { color: var(--ink-2); }
+.parts-button-label { overflow: hidden; text-overflow: ellipsis; }
+.settings-button { gap: var(--space-2); }
+
+/* ------------------------------------------------------------------ */
+/* Settings row (expanded only — scrolls away)                          */
+/* ------------------------------------------------------------------ */
+.reader-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-2);
+}
+.settings-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.settings-group .control-label + .stepper, .settings-group .control-label + .segmented { margin-right: var(--space-3); }
+.settings-group > :last-child { margin-right: 0; }
+.control-label { color: var(--ink-2); font-size: var(--text-sm); font-weight: var(--weight-ui); white-space: nowrap; }
+.settings-divider { width: 1px; height: 20px; background: var(--line); }
+.settings-spacer { flex: 1 1 0; }
+.quiet-detail { color: var(--ink-3); font-weight: var(--weight-ui); }
+.reader-settings .segmented > button { min-width: 36px; }
+.transport-speed { display: flex; align-items: center; gap: var(--space-2); }
+.segment-glyph { font-size: var(--text-xl); }
+
+/* Settings popover / sheet sizing */
+.settings-overlay.overlay-popover { width: min(400px, calc(100vw - 16px)); }
+
+/* ------------------------------------------------------------------ */
+/* Room for the transport (reader content width, see TransportRoom)     */
+/* Speed / volume leave the DOM in JS; these only tighten what stays.   */
+/* ------------------------------------------------------------------ */
+.reader-chrome:not([data-room="full"]) .transport-row { gap: var(--space-2); }
+.reader-chrome:not([data-room="full"]) .parts-button { max-width: 160px; }
+.reader-chrome[data-room="tight"] .transport-row .transport-loop:not(.is-icon) { min-width: 0; }
+.reader-chrome[data-room="tight"] :is(.settings-button, .parts-button) { width: var(--control-h); min-width: var(--control-h); padding: 0; }
+.reader-chrome[data-room="tight"] :is(.settings-button-label, .parts-button-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Coarse pointers on tablets: the bar field and speed buttons are full targets (RV7). */
+@media (pointer: coarse) {
+  .transport-row .bar-field-input { height: var(--control-h); min-width: 56px; margin-block: 0; }
+  .transport-row .stepper.is-compact > button { width: var(--control-h); min-width: var(--control-h); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Compact tier: fixed bottom transport bar                             */
+/* ------------------------------------------------------------------ */
+.transport-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right)) calc(var(--space-2) + env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  background: rgb(228 232 238 / .92);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+.transport-bar .transport-play {
+  min-width: 56px;
+  min-height: 48px;
+  padding-inline: var(--space-3);
+}
+.transport-bar .transport-back { width: 44px; min-width: 44px; height: 44px; }
+/* Nothing to go back to: give the readout the room ("Back to bar 1" is in Go to) (RV9). */
+.transport-bar .bar-back:disabled { display: none; }
+.transport-bar .readout-button { flex: 1 1 0; }
+.transport-bar .button.is-stacked {
+  flex-direction: column;
+  gap: 2px;
+  width: 56px;
+  min-width: 56px;
+  min-height: 48px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+.transport-bar .button.is-stacked > svg { margin: 0; }
+.transport-bar .button.is-stacked > span { font-size: var(--text-xs); line-height: 1; }
+.transport-bar .button.is-stacked[aria-expanded="true"] { background: var(--hover); }
+.bar-wide-only { display: none; }
+
+/* Narrow phones: Play is icon-only so the readout keeps room; Back lives in the Go-to sheet. */
+@media (max-width: 399px) {
+  .transport-bar .transport-play-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 374px) {
+  .transport-bar .bar-back { display: none; }
+}
+/* Landscape phones / short windows: thinner bar, inline seek + loop. */
+@media (max-height: 520px) {
+  .transport-bar { min-height: 52px; padding-top: var(--space-1); padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom)); }
+  .transport-bar .transport-play, .transport-bar .readout-button, .transport-bar .button.is-stacked { min-height: 44px; }
+  .transport-bar .readout-button { flex: 0 1 auto; min-width: 128px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .transport-bar .bar-wide-only { display: flex; }
+  .transport-bar .bar-seek { flex: 1 1 auto; min-width: 120px; padding-inline: var(--space-2); }
+  .transport-bar .bar-seek > .seek { width: 100%; }
+  .transport-bar .progress-line { display: none; }
+}
+
+@media print {
+  .reader-chrome, .transport, .reader-settings { display: none !important; }
+}
